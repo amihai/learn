@@ -8,6 +8,8 @@ pip install -U openai
 
 ## Run
 ```
+source .venv/bin/activate
+source .env
 python main.py
 ```
 ## Ask
