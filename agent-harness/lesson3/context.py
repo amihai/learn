@@ -1,0 +1,83 @@
+import json
+import tiktoken
+
+class TokenCounter:
+    def __init__(self, encoding="o200k_base"):
+        self.encoder = tiktoken.get_encoding(encoding)
+    
+    def count(self, value):
+        if hasattr(value, "model_dump"):
+            value = value.model_dump(mode="json")
+        if not isinstance(value, str):
+            value = json.dumps(value, ensure_ascii=False, default=str)
+        return len(self.encoder.encode(value))
+
+from dataclasses import dataclass
+
+@dataclass
+class ContextBudget:
+    context_window: int = 32768
+    reserved_output: int = 4096
+    safety_margin: int = 2048
+
+    @property
+    def max_input_tokens(self):
+        return (
+            self.context_window
+            - self.reserved_output
+            - self.safety_margin
+        )
+
+class ContextManager:
+    def __init__(self, instructions, tools, budget):
+        self.instructions = instructions
+        self.tools = tools
+        self.budget = budget
+        self.counter = TokenCounter()
+        self.history = []
+
+    def add_user_message(self, content):
+        self.history.append({
+            "role": "user",
+            "content": content
+        })
+
+    def add_model_output(self, output):
+        self.history.extend(output)
+
+    def add_tool_result(self, call_id, result):
+        self.history.append({
+            "type": "function_call_output",
+            "call_id": call_id,
+            "output": json.dumps(result)   
+        })
+
+    def estimate_tokens(self):
+        return (
+            self.counter.count(self.instructions)
+            + self.counter.count(self.tools)
+            + sum(
+                self.counter.count(item) for item in self.history
+            )
+        )
+
+    def needs_compaction(self):
+        return self.estimate_tokens() > self.budget.max_input_tokens
+
+    def build(self):
+        if self.needs_compaction():
+            raise RuntimeError("Context budget exceeded")
+        return {
+            "instructions": self.instructions,
+            "tools": self.tools,
+            "history": list(self.history)
+        }
+
+if __name__ == "__main__":
+    counter = TokenCounter()
+    print(counter.count("Hello, world!"))
+    print(counter.count({
+        "role": "user",
+        "content": "Calculate 25 multiplied by 17."
+}))
+            

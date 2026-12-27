@@ -4,6 +4,7 @@
 python -m venv .venv
 source .venv/bin/activate
 pip install -U openai
+pip install tiktoken
 ```
 
 ## Run
