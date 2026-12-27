@@ -1,40 +1,24 @@
-import json
-import math
 
-import tools_product
-import tools_numeric
-from tools_product import TOOLS as PRODUCT_TOOLS
-from tools_numeric import TOOLS as NUMERIC_TOOLS
-
-from tools_product import TOOL_SCHEMAS as PRODUCT_TOOL_SCHEMAS
-from tools_numeric import TOOL_SCHEMAS as NUMERIC_TOOL_SCHEMAS
+from tools_product import ProductTools
+from tools_numeric import NumericTools
 
 
-TOOLS = {
-}
-TOOLS.update(PRODUCT_TOOLS)
-TOOLS.update(NUMERIC_TOOLS)
+tools = []
+tools.append(ProductTools())
+tools.append(NumericTools())
+
+
 
 TOOL_SCHEMAS = []
-TOOL_SCHEMAS.extend(PRODUCT_TOOL_SCHEMAS)
-TOOL_SCHEMAS.extend(NUMERIC_TOOL_SCHEMAS)
+
+for tool in tools:
+    TOOL_SCHEMAS.extend(tool.get_tool_schemas())
 
 
 def execute_tool(name, arguments):
-    if name in PRODUCT_TOOLS:
-        return tools_product.execute_tool(name, arguments)
-    if name in NUMERIC_TOOLS:
-        return tools_numeric.execute_tool(name, arguments)
+    for tool in tools:
+        if name in tool.get_tools():
+            return tool.execute_tool(name, arguments)
     raise RuntimeError(f"Tool not found {name}")
        
 
-    
-if __name__ == "__main__":
-    print(execute_tool(
-        "multiply",
-        '{"a": 5, "b": 3}'
-    ))
-    print(execute_tool(
-        "divide",
-        '{"a": 5, "b": 0}'
-    ))
