@@ -43,6 +43,9 @@ class ContextManager:
         )
         self.selector = ToolSelector(tools, CATEGORIES)
     
+    def __str__(self) -> str:
+        return f"Context has tools={len(self.tools)} history={len(self.history)}"
+
     def compact(self, compactor):
         if len(self.history) <= 1:
             raise RuntimeError("Cannot compact initial objective")

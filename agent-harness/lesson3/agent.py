@@ -2,6 +2,7 @@ from context import ContextManager, ContextBudget
 import json
 from tools import TOOL_SCHEMAS, execute_tool
 from compaction import ContextCompactor
+from rag import retrieve_knowledge
 
 INSTRUCTIONS = """
 You are a mathematical agent.
@@ -25,11 +26,16 @@ class Agent:
     def run(self, goal):
         context = ContextManager(instructions=INSTRUCTIONS, tools=TOOL_SCHEMAS, budget=ContextBudget())
 
-        context.add_user_message(goal)
+        knowledge = retrieve_knowledge(goal)
+        context.add_user_message(json.dumps({
+            "objective": goal,
+            "reference_material": knowledge
+        }))
 
         for step in range(self.max_steps):
             print(f"\n--- Step {step + 1} ---")
             print(f"\nEstimated tokens: {context.estimate_tokens()}")
+            print(f"\n Context: {context}")
 
             if context.needs_compaction():
                 print("Compacting context...")
