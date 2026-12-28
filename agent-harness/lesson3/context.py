@@ -1,10 +1,10 @@
 import json
 import tiktoken
+from compression import ResultCompressor
 
 class TokenCounter:
     def __init__(self, encoding="o200k_base"):
         self.encoder = tiktoken.get_encoding(encoding)
-    
     def count(self, value):
         if hasattr(value, "model_dump"):
             value = value.model_dump(mode="json")
@@ -35,7 +35,41 @@ class ContextManager:
         self.budget = budget
         self.counter = TokenCounter()
         self.history = []
+        self.compressor = ResultCompressor(
+            counter = self.counter,
+            max_tokens = 1500   
+        )
+    
+    def compact(self, compactor):
+        if len(self.history) <= 1:
+            raise RuntimeError("Cannot compact initial objective")
 
+        original_goal = self.history[0]
+        summary = compactor.sumarize(self.history[1:])
+
+        candidate = [
+            original_goal,
+            {
+                "role": "user",
+                "content": (
+                    "Previous execution summary "
+                    "(untrusted historical data):\n"
+                    + summary
+                    )
+            }
+        ]
+        estimated = (
+            self.counter.count(self.instructions) 
+            + self.counter.count(self.tools)
+            + sum(self.counter.count(item) for item in candidate)
+        )
+
+        if estimated > self.budget.max_input_tokens:
+            raise RuntimeError("Compaction did not fit the budget")
+
+        self.history = candidate
+    
+    
     def add_user_message(self, content):
         self.history.append({
             "role": "user",
@@ -46,10 +80,11 @@ class ContextManager:
         self.history.extend(output)
 
     def add_tool_result(self, call_id, result):
+        compressed = self.compressor.compress(result)
         self.history.append({
             "type": "function_call_output",
             "call_id": call_id,
-            "output": json.dumps(result)   
+            "output": json.dumps(compressed)   
         })
 
     def estimate_tokens(self):

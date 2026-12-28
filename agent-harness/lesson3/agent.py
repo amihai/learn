@@ -1,6 +1,7 @@
 from context import ContextManager, ContextBudget
 import json
 from tools import TOOL_SCHEMAS, execute_tool
+from compaction import ContextCompactor
 
 INSTRUCTIONS = """
 You are a mathematical agent.
@@ -14,10 +15,12 @@ your request when possible.
 Return a clear final answer when the task is complete.
 """
 
+
 class Agent:
     def __init__(self, model, max_steps=10):
         self.model=model
         self.max_steps=max_steps
+        self.compactor = ContextCompactor(self.model)
 
     def run(self, goal):
         context = ContextManager(instructions=INSTRUCTIONS, tools=TOOL_SCHEMAS, budget=ContextBudget())
@@ -27,6 +30,10 @@ class Agent:
         for step in range(self.max_steps):
             print(f"\n--- Step {step + 1} ---")
             print(f"\nEstimated tokens: {context.estimate_tokens()}")
+
+            if context.needs_compaction():
+                print("Compacting context...")
+                context.compact(self.compactor)
 
             response = self.model.generate(**context.build())
 
