@@ -1,6 +1,8 @@
 import json
 import tiktoken
 from compression import ResultCompressor
+from selection import ToolSelector
+from tools import CATEGORIES
 
 class TokenCounter:
     def __init__(self, encoding="o200k_base"):
@@ -30,8 +32,8 @@ class ContextBudget:
 
 class ContextManager:
     def __init__(self, instructions, tools, budget):
-        self.instructions = instructions
         self.tools = tools
+        self.instructions = instructions
         self.budget = budget
         self.counter = TokenCounter()
         self.history = []
@@ -39,6 +41,7 @@ class ContextManager:
             counter = self.counter,
             max_tokens = 1500   
         )
+        self.selector = ToolSelector(tools, CATEGORIES)
     
     def compact(self, compactor):
         if len(self.history) <= 1:
@@ -102,9 +105,10 @@ class ContextManager:
     def build(self):
         if self.needs_compaction():
             raise RuntimeError("Context budget exceeded")
+        selected_tools = self.selector.select(["math", "inventory"])
         return {
             "instructions": self.instructions,
-            "tools": self.tools,
+            "tools": selected_tools,
             "history": list(self.history)
         }
 

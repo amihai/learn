@@ -7,6 +7,18 @@ tools = []
 tools.append(ProductTools())
 tools.append(NumericTools())
 
+CATEGORIES = {
+    "math": [
+        "add",
+        "subtract",
+        "multiply",
+        "divide"
+    ],
+    "inventory": [
+        "get_product_price",
+        "get_product_stock"
+    ]
+}
 
 
 TOOL_SCHEMAS = []
