@@ -1,24 +1,23 @@
 
 from tools_product import ProductTools
 from tools_numeric import NumericTools
-
+from tools_report import ReportTools
 
 tools = []
 tools.append(ProductTools())
 tools.append(NumericTools())
+tools.append(ReportTools())
+
+math_category = [tool for tool in NumericTools().get_tools()]
+inventory_category = [tool for tool in ProductTools().get_tools()]
+inventory_category.extend([tool for tool in ReportTools().get_tools()])
 
 CATEGORIES = {
-    "math": [
-        "add",
-        "subtract",
-        "multiply",
-        "divide"
-    ],
-    "inventory": [
-        "get_product_price",
-        "get_product_stock"
-    ]
+    "math": math_category,
+    "inventory": inventory_category
 }
+
+print(f"CATEGORIES={CATEGORIES}")
 
 
 TOOL_SCHEMAS = []
