@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 @dataclass
 class ContextBudget:
-    context_window: int = 32768
+    context_window: int = 256768
     reserved_output: int = 4096
     safety_margin: int = 2048
 
@@ -39,7 +39,7 @@ class ContextManager:
         self.history = []
         self.compressor = ResultCompressor(
             counter = self.counter,
-            max_tokens = 1500   
+            max_tokens = 150000
         )
         self.selector = ToolSelector(tools, CATEGORIES)
     
@@ -103,7 +103,10 @@ class ContextManager:
         )
 
     def needs_compaction(self):
-        return self.estimate_tokens() > self.budget.max_input_tokens
+        needs = self.estimate_tokens() > self.budget.max_input_tokens
+        if needs:
+            print(f"Needs compaction: self.estimate_tokens()={self.estimate_tokens()} > self.budget.max_input_tokens={self.budget.max_input_tokens}")
+        return needs 
 
     def build(self):
         if self.needs_compaction():

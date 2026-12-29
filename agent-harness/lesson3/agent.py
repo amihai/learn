@@ -22,7 +22,7 @@ Use only authorized tools.
 """
 
 class Agent:
-    def __init__(self, model, max_steps=10):
+    def __init__(self, model, max_steps=20):
         self.model=model
         self.max_steps=max_steps
         self.compactor = ContextCompactor(self.model)
