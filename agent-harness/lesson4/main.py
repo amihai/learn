@@ -5,17 +5,29 @@ from model import OpenAIModel
 def main():
     model = OpenAIModel()
     
-    agent = Agent(model=model, max_steps=10)
+    agent = Agent(model=model, max_steps=20)
     
     while True:
-        goal = input("\nEnter objective:")
-        if goal.lower() in ("exit", "quit"):
+        command = input("\nagent> ").strip()
+        if command in ("exit", "quit"):
             break
+        if command == "sessions":
+            for session in agent.storage.list_sessions():
+                print(
+                    session["session_id"],
+                    session["status"],
+                    session["updated_at"]
+                )
+            continue
         try:
-            result = agent.run(goal)
-            print(f"\nFinal result is: {result}")
-        except Exception as e:
-            print("\nAgent failed:", e)
+            if command.startswith("resume "):
+                session_id = command.split(maxsplit=1)[1]
+                result = agent.resume(session_id)
+            else:
+                result = agent.run(command)
+            print(f"\nResult:", result)
+        except Exception as exc:
+            print("Error:", exc) 
 
 if __name__ == "__main__":
     main()
